@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AiCR</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#e3f2fd;color:#2d3436}
+header{background:#bbdefb;padding:18px 8%;display:flex;justify-content:space-between;align-items:center;box-shadow:0 3px 15px #26345b0c}
+.logo span{font-size:24px;font-weight:800;color:#5264d2}
+.header-label{font-size:14px;font-weight:600;color:#4a5568}
+main{max-width:900px;margin:50px auto;padding:0 20px;text-align:center}
+.tag{display:inline-block;background:white;color:#5264d2;padding:6px 16px;border-radius:20px;font-size:13px;font-weight:700;margin-bottom:15px}
+h1{font-size:36px;margin-bottom:15px;color:#1e272e}
+h1 span{color:#6879e8}
+.description{color:#5c6682;line-height:2;font-size:16px;margin-bottom:35px}
+.camera-box{background:white;border:2px dashed #90caf9;border-radius:25px;padding:45px 20px;max-width:620px;margin:auto;box-shadow:0 10px 35px #5264a00c;overflow:hidden}
+.camera-icon{font-size:65px;margin-bottom:15px}
+.camera-box h2{font-size:21px;margin-bottom:10px}
+.camera-box p{color:#9299b0;font-size:14px;margin-bottom:25px}
+.media-wrapper{position:relative;width:100%;overflow:hidden;border-radius:15px;margin-bottom:15px;background:#111}
+video,canvas{width:100%;border-radius:15px;max-height:350px;display:block;object-fit:cover;transition:transform .2s ease}
+.scan-guide{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:80%;height:140px;border:3px solid #2ecc71;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);pointer-events:none;display:none}
+button{background:#6879e8;color:white;border:none;padding:14px 28px;border-radius:13px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:.2s;margin:5px}
+button:hover{background:#5264d2;transform:translateY(-2px)}
+button:disabled{opacity:.5;cursor:default;transform:none}
+.result-box{margin-top:25px;padding:25px;background:#f4f8ff;border:2px solid #bbdefb;border-radius:20px;display:none;animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.detected-word{font-size:34px;font-weight:800;color:#5264d2;text-transform:capitalize;margin-bottom:10px}
+.word-meaning{font-size:15px;color:#4a5568;margin-bottom:15px;line-height:1.6}
+.image-container{width:100%;max-width:340px;height:250px;margin:10px auto 15px;background:white;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;border:3px solid #e3f2fd}
+.result-image{width:100%;height:100%;object-fit:contain;padding:8px;display:block}
+.loader-text{position:absolute;color:#6879e8;font-size:14px;font-weight:700;text-align:center;padding:10px}
+.action-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.speak-btn{background:#2ecc71;padding:12px 24px;font-size:15px}
+.speak-btn:hover{background:#27ae60}
+.next-img-btn{background:#ff9f43;padding:12px 20px;font-size:14px;display:none}
+.next-img-btn:hover{background:#ee5253}
+.status-text{font-size:14px;color:#5264d2;font-weight:700;margin:12px 0;line-height:1.6}
+.spelling-box{margin-top:25px;padding:20px;background:white;border-radius:18px;border:2px dashed #90caf9}
+.spelling-title{font-size:16px;font-weight:700;color:#5264d2;margin-bottom:14px}
+.word-slots{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:16px;min-height:52px}
+.letter-slot{width:44px;height:50px;border-bottom:4px solid #6879e8;background:#f0f4ff;border-radius:10px 10px 4px 4px;font-size:26px;font-weight:800;color:#2d3436;display:flex;align-items:center;justify-content:center;text-transform:uppercase;transition:.2s}
+.letter-slot.filled{background:#e3f2fd;border-bottom-color:#2ecc71;transform:scale(1.05)}
+.letter-keyboard{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.key-tile{width:48px;height:48px;padding:0;margin:0;background:#6879e8;color:white;font-size:22px;font-weight:800;border-radius:12px;text-transform:uppercase;box-shadow:0 4px 0 #4856b8}
+.key-tile:active{transform:translateY(3px);box-shadow:0 1px 0 #4856b8}
+.key-tile:disabled{background:#cbd5e1;color:#94a3b8;box-shadow:none;cursor:default;transform:none}
+.clear-tile-btn{background:#ff7675;padding:10px 18px;font-size:14px;border-radius:10px}
+.clear-tile-btn:hover{background:#d63031}
+.spelling-feedback{margin-top:15px;min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.wrong-mark{font-size:46px;animation:shake .4s ease}
+.wrong-text{color:#e74c3c;font-weight:700;font-size:15px;margin-top:4px}
+.mascot-stage{margin-top:8px;display:flex;flex-direction:column;align-items:center;animation:popMascot .5s cubic-bezier(.175,.885,.32,1.275)}
+.mascot-svg{width:170px;height:170px;overflow:visible}
+.mascot-body-bounce{animation:happyJump .65s ease-in-out infinite alternate;transform-origin:center bottom}
+.mascot-arm-left{animation:waveLeft .45s ease-in-out infinite alternate;transform-origin:65px 115px}
+.mascot-arm-right{animation:waveRight .45s ease-in-out infinite alternate;transform-origin:135px 115px}
+.sparkle-star{animation:twinkleStar .8s ease-in-out infinite alternate}
+.correct-text{color:#27ae60;font-weight:800;font-size:18px;margin-top:6px}
+@keyframes popMascot{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes happyJump{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+@keyframes waveLeft{from{transform:rotate(-10deg)}to{transform:rotate(25deg)}}
+@keyframes waveRight{from{transform:rotate(10deg)}to{transform:rotate(-25deg)}}
+@keyframes twinkleStar{from{opacity:.3;transform:scale(.85)}to{opacity:1;transform:scale(1.15)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-8px)}}
+.features{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:40px}
+.feature{background:white;padding:18px;border-radius:16px;width:175px;box-shadow:0 5px 20px #5264a008}
+.feature div{font-size:28px;margin-bottom:8px}
+.feature p{font-size:13px;color:#747d9b}
+footer{text-align:center;padding:25px;color:#747d9b;font-size:13px}
+
+/* ALPHABET SECTION */
+.alphabet-entry{
+  max-width:700px;margin:30px auto;padding:25px 15px;
+  text-align:center;background:white;border-radius:22px;
+  box-shadow:0 8px 25px #5264a015;
+}
+.alphabet-entry h2{color:#5264d2;margin-bottom:10px}
+.alphabet-entry p{color:#747d9b;margin-bottom:15px}
+.alphabet-page{
+  display:none;max-width:850px;margin:25px auto;padding:20px;
+  background:white;border-radius:25px;text-align:center;
+  box-shadow:0 8px 25px #5264a015;
+}
+.alphabet-page h2{color:#5264d2;margin:12px 0;font-size:28px}
+.alphabet-page p{color:#747d9b;margin:10px 0}
+.alphabet-letter{font-size:75px;font-weight:800;color:#5264d2;margin:12px}
+.alphabet-canvas-wrap{
+  width:100%;max-width:600px;margin:15px auto;background:#f8faff;
+  border:2px solid #dce6ff;border-radius:18px;overflow:hidden;
+  touch-action:none;
+}
+#letterCanvas{display:block;width:100%;height:auto;touch-action:none}
+.alphabet-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:15px 0}
+.alphabet-controls button{margin:3px}
+.trace-status{color:#5264d2;font-weight:700;min-height:25px;margin:12px}
+.alphabet-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));
+  gap:8px;max-width:600px;margin:20px auto;
+}
+.alphabet-grid button{
+  padding:10px 3px;margin:0;font-size:20px;
+  background:#eef2ff;color:#5264d2;border:2px solid #dce4ff;
+}
+.alphabet-grid button.selected{background:#6879e8;color:white}
+.trace-instruction{font-size:15px;color:#6879e8;font-weight:700}
+
+@media(max-width:600px){
+  h1{font-size:27px}
+  main{margin-top:30px}
+  header{padding:15px 5%}
+  .camera-box{padding:30px 12px}
+  .alphabet-page{padding:12px}
+  .alphabet-letter{font-size:60px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo"><span>AiCR</span></div>
+  <div class="header-label">We learn by words and pictures</div>
+</header>
+
+<main>
+
+<div class="tag">A World of Discovery</div>
+<h1>Words turn into <span>pictures!</span></h1>
+
+<p class="description">
+Discover the meanings of words in a fun and interactive way.<br>
+Point the camera at the word and let AiCR help you.
+</p>
+
+<section class="camera-box">
+  <div class="camera-icon">📷</div>
+  <h2>Point & Learn</h2>
+  <p id="cameraMessage">Click below to open your camera and scan a word</p>
+
+  <div class="media-wrapper" id="mediaWrapper">
+    <video id="video" autoplay playsinline style="display:none"></video>
+    <div id="scanGuide" class="scan-guide"></div>
+    <canvas id="canvas" style="display:none"></canvas>
+  </div>
+
+  <button id="startButton">📷 Start Using the Camera</button>
+
+  <div id="controls" style="display:none;margin-top:20px">
+    <button id="captureButton">📸 Capture Photo</button>
+    <button id="zoomIn">+ Zoom In</button>
+    <button id="zoomOut">- Zoom Out</button>
+    <button id="retakeButton">🔄 Retake Photo</button>
+    <button id="closeButton">❌ Close Camera</button>
+  </div>
+
+  <div id="resultBox" class="result-box">
+    <div class="detected-word" id="detectedWord"></div>
+
+    <div id="learningArea" style="display:none">
+      <p id="wordMeaning" class="word-meaning"></p>
+
+      <div class="image-container">
+        <span id="imageLoader" class="loader-text">AI is selecting a clear picture...</span>
+        <img id="resultImage" class="result-image" alt="Word Picture">
+      </div>
+
+      <div class="action-row">
+        <button id="speakButton" class="speak-btn">🔊 Listen Again</button>
+        <button id="nextImageButton" class="next-img-btn">🖼️ Another Picture</button>
+      </div>
+
+      <div id="spellingBox" class="spelling-box">
+        <div class="spelling-title">✏️ Tap the letters to spell the word:</div>
+        <div id="wordSlots" class="word-slots"></div>
+        <div id="letterKeyboard" class="letter-keyboard"></div>
+        <button id="clearSpellingBtn" class="clear-tile-btn">⌫ Clear</button>
+        <div id="spellingFeedback" class="spelling-feedback"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alphabet-entry">
+  <h2>🔤 Learn the Alphabet</h2>
+  <p>Practice writing English letters with AiCR!</p>
+  <button id="openAlphabet">Start Learning</button>
+</section>
+
+<section class="alphabet-page" id="alphabetPage">
+  <button id="backToAiCR">← Back to AiCR</button>
+  <h2>Learn the Alphabet</h2>
+  <p>Follow the arrows and trace each line!</p>
+
+  <div class="alphabet-letter" id="currentLetter">A</div>
+
+  <p class="trace-instruction">Start at number 1 and follow the arrows.</p>
+
+  <div class="alphabet-canvas-wrap">
+    <canvas id="letterCanvas" width="600" height="420"></canvas>
+  </div>
+
+  <div class="trace-status" id="traceStatus">Trace the first line!</div>
+
+  <div class="alphabet-controls">
+    <button id="repeatLetter">🔊 Repeat sound</button>
+    <button id="clearLetter">⌫ Clear</button>
+    <button id="previousLetter">← Previous</button>
+    <button id="nextLetter">Next →</button>
+  </div>
+
+  <div class="alphabet-grid" id="alphabetGrid"></div>
+</section>
+
+<section class="features">
+  <div class="feature"><div>🔍</div><p>Word recognition</p></div>
+  <div class="feature"><div>🤖</div><p>Artificial Intelligence Technologies</p></div>
+  <div class="feature"><div>🖼️</div><p>Pictures that illustrate the meanings</p></div>
+</section>
+
+</main>
+
+<footer>AiCR ©️ 2026 | Learning through imagination</footer>
+
+<script>
+const PIXABAY_KEY = "59249000-2f9db8d9288842b9bce39aa3d";
+const $ = id => document.getElementById(id);
+
+const video=$("video");
+const canvas=$("canvas");
+const scanGuide=$("scanGuide");
+const mediaWrapper=$("mediaWrapper");
+const startButton=$("startButton");
+const controls=$("controls");
+const message=$("cameraMessage");
+const captureButton=$("captureButton");
+const resultBox=$("resultBox");
+const detectedWordEl=$("detectedWord");
+const wordMeaningEl=$("wordMeaning");
+const resultImageEl=$("resultImage");
+const imageLoaderEl=$("imageLoader");
+const nextImageButton=$("nextImageButton");
+const learningArea=$("learningArea");
+
+let stream=null;
+let currentZoom=1;
+let currentWord="";
+let rankedPhotos=[];
+let currentIndex=0;
+let typedLetters=[];
+let isReading=false;
+let isLoadingLearning=false;
+let dictionaryCache=new Map();
+
+/* AUDIO */
+
+function unlockAudio(){
+  if("speechSynthesis" in window){
+    const silent=new SpeechSynthesisUtterance(" ");
+    silent.volume=0;
+    window.speechSynthesis.speak(silent);
+  }
+}
+
+function speakWord(word){
+  if(!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(word);
+  utterance.lang="en-US";
+  utterance.rate=0.85;
+  utterance.pitch=1.1;
+  window.speechSynthesis.speak(utterance);
+}
+
+/* OCR LIBRARY */
+
+function loadOcrEngine(){
+  return new Promise((resolve,reject)=>{
+    if(window.Tesseract){resolve(window.Tesseract);return;}
+
+    const script=document.createElement("script");
+    script.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    script.onload=()=>resolve(window.Tesseract);
+
+    script.onerror=()=>{
+      const fallback=document.createElement("script");
+      fallback.src="https://unpkg.com/tesseract.js@5/dist/tesseract.min.js";
+      fallback.onload=()=>resolve(window.Tesseract);
+      fallback.onerror=()=>reject(new Error("OCR library failed to load."));
+      document.head.appendChild(fallback);
+    };
+
+    document.head.appendChild(script);
+  });
+}
+
+/* DICTIONARY */
+
+async function getDictionaryEntry(word){
+  const clean=word.toLowerCase();
+  if(dictionaryCache.has(clean)) return dictionaryCache.get(clean);
+
+  try{
+    const response=await fetch(
+      "https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(clean)
+    );
+
+    if(response.status===404){
+      dictionaryCache.set(clean,null);
+      return null;
+    }
+
+    if(!response.ok) throw new Error("Dictionary service unavailable.");
+
+    const data=await response.json();
+    if(!Array.isArray(data)||!data[0]){
+      dictionaryCache.set(clean,null);
+      return null;
+    }
+
+    dictionaryCache.set(clean,data[0]);
+    return data[0];
+  }catch(error){
+    console.error("Dictionary error:",error);
+    throw error;
+  }
+}
+
+async function isValidEnglishWord(word){
+  if(!/^[a-z]{2,20}$/i.test(word)) return false;
+  return !!(await getDictionaryEntry(word));
+}
+
+/* IMAGE PROCESSING */
+
+function createOCRVariants(sourceCanvas){
+  const variants=[];
+  const w=sourceCanvas.width*2;
+  const h=sourceCanvas.height*2;
+
+  const gray=document.createElement("canvas");
+  gray.width=w;
+  gray.height=h;
+
+  const ctx=gray.getContext("2d");
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
+  ctx.filter="grayscale(100%) contrast(140%) brightness(105%)";
+  ctx.drawImage(sourceCanvas,0,0,w,h);
+  ctx.filter="none";
+  variants.push(gray);
+
+  [145,175].forEach(threshold=>{
+    const processed=document.createElement("canvas");
+    processed.width=w;
+    processed.height=h;
+
+    const pctx=processed.getContext("2d");
+    pctx.drawImage(gray,0,0);
+
+    const data=pctx.getImageData(0,0,w,h);
+    const pixels=data.data;
+
+    for(let i=0;i<pixels.length;i+=4){
+      const value=pixels[i]>threshold?255:0;
+      pixels[i]=value;
+      pixels[i+1]=value;
+      pixels[i+2]=value;
+    }
+
+    pctx.putImageData(data,0,0);
+    variants.push(processed);
+  });
+
+  return variants;
+}
+
+function extractOCRCandidates(result){
+  const candidates=[];
+  const words=result.data.words||[];
+
+  words.forEach(item=>{
+    const word=(item.text||"").replace(/[^a-zA-Z]/g,"").toLowerCase();
+    const confidence=Number(item.confidence)||0;
+    if(/^[a-z]{2,20}$/.test(word)) candidates.push({word,confidence});
+  });
+
+  if(candidates.length===0){
+    const raw=(result.data.text||"").trim().split(/\s+/);
+    raw.forEach(item=>{
+      const word=item.replace(/[^a-zA-Z]/g,"").toLowerCase();
+      if(/^[a-z]{2,20}$/.test(word)){
+        candidates.push({
+          word,
+          confidence:Number(result.data.confidence)||0
+        });
+      }
+    });
+  }
+
+  return candidates;
+}
+
+async function runFiveOCRReads(TesseractLib,variants){
+  const readings=[];
+  const jobs=[
+    {image:variants[0],mode:8},
+    {image:variants[0],mode:13},
+    {image:variants[1],mode:8},
+    {image:variants[1],mode:13},
+    {image:variants[2],mode:8}
+  ];
+
+  for(let i=0;i<jobs.length;i++){
+    message.textContent="AiCR is checking the word... ("+(i+1)+"/5)";
+    const job=jobs[i];
+
+    const result=await TesseractLib.recognize(job.image,"eng",{
+      tessedit_pageseg_mode:job.mode,
+      tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+      preserve_interword_spaces:"0"
+    });
+
+    const found=extractOCRCandidates(result);
+    if(found.length){
+      const best=found.sort((a,b)=>b.confidence-a.confidence)[0];
+      readings.push(best);
+    }
+  }
+
+  return readings;
+}
+
+async function selectBestOCRWord(readings){
+  if(!readings||readings.length===0) return null;
+
+  const groups={};
+
+  readings.forEach(item=>{
+    if(!groups[item.word]){
+      groups[item.word]={
+        word:item.word,
+        votes:0,
+        totalConfidence:0,
+        maxConfidence:0
+      };
+    }
+
+    const group=groups[item.word];
+    group.votes++;
+    group.totalConfidence+=item.confidence;
+    group.maxConfidence=Math.max(group.maxConfidence,item.confidence);
+  });
+
+  const candidates=Object.values(groups);
+
+  candidates.sort((a,b)=>{
+    if(b.votes!==a.votes) return b.votes-a.votes;
+    return b.maxConfidence-a.maxConfidence;
+  });
+
+  const checked=[];
+
+  for(const item of candidates.slice(0,4)){
+    const valid=await isValidEnglishWord(item.word);
+    checked.push({
+      ...item,
+      valid,
+      averageConfidence:item.totalConfidence/item.votes
+    });
+  }
+
+  const validCandidates=checked.filter(item=>item.valid);
+  if(validCandidates.length===0) return null;
+
+  validCandidates.sort((a,b)=>{
+    if(b.votes!==a.votes) return b.votes-a.votes;
+    return b.averageConfidence-a.averageConfidence;
+  });
+
+  const best=validCandidates[0];
+  if(best.votes<2||best.averageConfidence<45) return null;
+
+  return best.word;
+}
+
+/* CAMERA CROP */
+
+function captureGuideArea(){
+  if(!video.videoWidth||!video.videoHeight){
+    throw new Error("Camera is not ready.");
+  }
+
+  const boxWidth=video.offsetWidth;
+  const boxHeight=video.offsetHeight;
+  const wrapperRect=mediaWrapper.getBoundingClientRect();
+  const guideRect=scanGuide.getBoundingClientRect();
+
+  if(!boxWidth||!boxHeight){
+    throw new Error("Camera dimensions are unavailable.");
+  }
+
+  const guideLeft=guideRect.left-wrapperRect.left;
+  const guideTop=guideRect.top-wrapperRect.top;
+  const guideRight=guideRect.right-wrapperRect.left;
+  const guideBottom=guideRect.bottom-wrapperRect.top;
+
+  const centerX=boxWidth/2;
+  const centerY=boxHeight/2;
+
+  const unzoomedLeft=(guideLeft-centerX)/currentZoom+centerX;
+  const unzoomedTop=(guideTop-centerY)/currentZoom+centerY;
+  const unzoomedRight=(guideRight-centerX)/currentZoom+centerX;
+  const unzoomedBottom=(guideBottom-centerY)/currentZoom+centerY;
+
+  const visibleLeft=Math.max(0,unzoomedLeft);
+  const visibleTop=Math.max(0,unzoomedTop);
+  const visibleRight=Math.min(boxWidth,unzoomedRight);
+  const visibleBottom=Math.min(boxHeight,unzoomedBottom);
+
+  if(visibleRight<=visibleLeft||visibleBottom<=visibleTop){
+    throw new Error("The scan guide is outside the camera image.");
+  }
+
+  const videoWidth=video.videoWidth;
+  const videoHeight=video.videoHeight;
+
+  const coverScale=Math.max(boxWidth/videoWidth,boxHeight/videoHeight);
+  const displayedWidth=videoWidth*coverScale;
+  const displayedHeight=videoHeight*coverScale;
+
+  const imageOffsetX=(boxWidth-displayedWidth)/2;
+  const imageOffsetY=(boxHeight-displayedHeight)/2;
+
+  const sx=(visibleLeft-imageOffsetX)/coverScale;
+  const sy=(visibleTop-imageOffsetY)/coverScale;
+  const sw=(visibleRight-visibleLeft)/coverScale;
+  const sh=(visibleBottom-visibleTop)/coverScale;
+
+  canvas.width=Math.max(1,Math.round(sw));
+  canvas.height=Math.max(1,Math.round(sh));
+
+  const ctx=canvas.getContext("2d");
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
+  ctx.drawImage(video,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+}
+
+/* MASCOT */
+
+function getHappyCartoonMascotHTML(word){
+  return `
+  <div class="mascot-stage">
+  <svg class="mascot-svg" viewBox="0 0 200 200">
+  <polygon class="sparkle-star" points="30,35 34,45 45,45 36,52 39,62 30,56 21,62 24,52 15,45 26,45" fill="#ffd43b"/>
+  <polygon class="sparkle-star" points="170,30 173,39 183,39 175,45 178,54 170,48 162,54 165,45 157,39 167,39" fill="#ff6b6b"/>
+  <circle class="sparkle-star" cx="50" cy="20" r="5" fill="#4dabf7"/>
+  <circle class="sparkle-star" cx="150" cy="65" r="5" fill="#51cf66"/>
+  <g class="mascot-body-bounce">
+  <path class="mascot-arm-left" d="M65,115 Q35,85 28,60" stroke="#ffb74d" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <circle class="mascot-arm-left" cx="28" cy="58" r="9" fill="#ffe0b2"/>
+  <path class="mascot-arm-right" d="M135,115 Q165,85 172,60" stroke="#ffb74d" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <circle class="mascot-arm-right" cx="172" cy="58" r="9" fill="#ffe0b2"/>
+  <rect x="65" y="105" width="70" height="65" rx="28" fill="#6879e8"/>
+  <circle cx="100" cy="135" r="16" fill="#ffd43b"/>
+  <polygon points="100,124 103,131 111,131 105,136 107,143 100,139 93,143 95,136 89,131 97,131" fill="#ffffff"/>
+  <ellipse cx="82" cy="175" rx="14" ry="8" fill="#ff9f43"/>
+  <ellipse cx="118" cy="175" rx="14" ry="8" fill="#ff9f43"/>
+  <circle cx="100" cy="75" r="42" fill="#ffe0b2"/>
+  <path d="M85,35 Q100,15 112,35 Q122,22 125,40" stroke="#5c4033" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <circle cx="57" cy="75" r="9" fill="#ffcc80"/>
+  <circle cx="143" cy="75" r="9" fill="#ffcc80"/>
+  <path d="M78,68 Q85,58 92,68" stroke="#2d3436" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+  <path d="M108,68 Q115,58 122,68" stroke="#2d3436" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+  <circle cx="74" cy="82" r="7" fill="#ff8a80" opacity=".7"/>
+  <circle cx="126" cy="82" r="7" fill="#ff8a80" opacity=".7"/>
+  <path d="M82,86 Q100,108 118,86 Z" fill="#e74c3c"/>
+  <path d="M89,95 Q100,104 111,95 Z" fill="#ff8a80"/>
+  </g>
+  </svg>
+  <div class="correct-text">Great job! You spelled "${word.toUpperCase()}" right!</div>
+  </div>`;
+}
+
+/* SPELLING GAME */
+
+function setupSpellingPractice(word){
+  typedLetters=[];
+  $("spellingFeedback").innerHTML="";
+  $("wordSlots").innerHTML="";
+  $("letterKeyboard").innerHTML="";
+
+  const letters=word.toLowerCase().split("");
+
+  letters.forEach(()=>{
+    const slot=document.createElement("div");
+    slot.className="letter-slot";
+    $("wordSlots").appendChild(slot);
+  });
+
+  const shuffled=[...letters];
+
+  for(let i=shuffled.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+  }
+
+  if(shuffled.join("")===word.toLowerCase()&&shuffled.length>2){
+    [shuffled[0],shuffled[1]]=[shuffled[1],shuffled[0]];
+  }
+
+  shuffled.forEach(char=>{
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.className="key-tile";
+    btn.textContent=char;
+
+    btn.addEventListener("click",()=>{
+      if(typedLetters.length>=letters.length) return;
+      btn.disabled=true;
+      typedLetters.push({char,btn});
+      updateSpellingUI(word.toLowerCase());
+    });
+
+    $("letterKeyboard").appendChild(btn);
+  });
+}
+
+function updateSpellingUI(targetWord){
+  const slots=$("wordSlots").querySelectorAll(".letter-slot");
+
+  slots.forEach((slot,index)=>{
+    if(typedLetters[index]){
+      slot.textContent=typedLetters[index].char;
+      slot.classList.add("filled");
+    }else{
+      slot.textContent="";
+      slot.classList.remove("filled");
+    }
+  });
+
+  if(typedLetters.length===targetWord.length){
+    const attempt=typedLetters.map(item=>item.char).join("");
+
+    if(attempt===targetWord){
+      $("spellingFeedback").innerHTML=getHappyCartoonMascotHTML(targetWord);
+      speakWord(targetWord);
+    }else{
+      $("spellingFeedback").innerHTML=`
+      <div class="wrong-mark">❌</div>
+      <div class="wrong-text">Not quite! Tap Clear and try again.</div>`;
+    }
+  }else{
+    $("spellingFeedback").innerHTML="";
+  }
+}
+
+$("clearSpellingBtn").addEventListener("click",()=>{
+  if(currentWord) setupSpellingPractice(currentWord);
+});
+
+/* IMAGE RANKING */
+
+function aiRankExactChildImages(hits,targetWord){
+  const humanWords=[
+    "kid","kids","child","children","people","person",
+    "boy","girl","man","woman","baby","family","doctor","teacher"
+  ];
+
+  const distractingTags=[
+    "crowd","abstract","texture","pattern","wallpaper","collage","blur","bokeh",
+    "silhouette","business","office","meeting","conference","war","weapon",
+    "medical","organ","anatomy","diagram","chart","map","text","sign","logo",
+    "horror","scary","alcohol","smoke"
+  ];
+
+  const isHumanWord=humanWords.includes(targetWord);
+
+  return hits.map(hit=>{
+    let score=0;
+    const tags=(hit.tags||"").toLowerCase().split(",").map(t=>t.trim());
+
+    const exactIndex=tags.findIndex(tag=>
+      tag===targetWord||
+      tag===targetWord+"s"||
+      (tag.endsWith("s")&&tag.slice(0,-1)===targetWord)
+    );
+
+    if(exactIndex===0) score+=80;
+    else if(exactIndex===1||exactIndex===2) score+=55;
+    else if(exactIndex>2) score+=25;
+    else score-=60;
+
+    tags.forEach(tag=>{
+      distractingTags.forEach(bad=>{
+        if(tag.includes(bad)) score-=30;
+      });
+
+      if(!isHumanWord&&
+        ["woman","girl","man","lady","model","portrait"].some(x=>tag.includes(x))){
+        score-=20;
+      }
+    });
+
+    if(tags.length<=6) score+=12;
+    if(tags.length>=12) score-=10;
+
+    return {hit,score};
+  }).sort((a,b)=>b.score-a.score).map(item=>item.hit);
+}
+
+/* DISPLAY IMAGE */
+
+function displayImage(url){
+  imageLoaderEl.style.display="block";
+  imageLoaderEl.textContent="AI is selecting a clear picture...";
+  resultImageEl.style.opacity="0";
+
+  resultImageEl.onload=()=>{
+    imageLoaderEl.style.display="none";
+    resultImageEl.style.opacity="1";
+  };
+
+  resultImageEl.onerror=()=>{
+    imageLoaderEl.textContent="Could not display picture";
+    imageLoaderEl.style.display="block";
+  };
+
+  resultImageEl.src=url;
+}
+
+/* FETCH MEANING AND IMAGE */
+
+async function fetchBestChildPicture(word){
+  imageLoaderEl.textContent="AI is selecting a clear picture...";
+  imageLoaderEl.style.display="block";
+  resultImageEl.style.opacity="0";
+  nextImageButton.style.display="none";
+
+  rankedPhotos=[];
+  currentIndex=0;
+
+  try{
+    const entry=await getDictionaryEntry(word);
+    const meanings=entry?.meanings||[];
+    const definitions=[];
+
+    meanings.forEach(meaning=>{
+      (meaning.definitions||[]).forEach(item=>{
+        if(item.definition) definitions.push(item.definition);
+      });
+    });
+
+    const preferred=definitions.find(def=>
+      def.length>15&&
+      !["archaic","obsolete","slang","vulgar"].some(x=>def.toLowerCase().includes(x))
+    );
+
+    wordMeaningEl.textContent=preferred||definitions[0]||"No definition is available.";
+  }catch(error){
+    wordMeaningEl.textContent="Meaning could not be loaded.";
+  }
+
+  try{
+    const params=new URLSearchParams({
+      key:PIXABAY_KEY,
+      q:word,
+      image_type:"photo",
+      safesearch:"true",
+      order:"popular",
+      per_page:"25"
+    });
+
+    const response=await fetch("https://pixabay.com/api/?"+params.toString());
+
+    if(response.ok){
+      const data=await response.json();
+      const hits=data.hits||[];
+
+      if(hits.length){
+        rankedPhotos=aiRankExactChildImages(hits,word);
+        displayImage(rankedPhotos[0].webformatURL);
+
+        if(rankedPhotos.length>1){
+          nextImageButton.style.display="inline-block";
+        }
+        return;
+      }
+    }
+  }catch(error){
+    console.error("Pixabay error:",error);
+  }
+
+  const fallback=document.createElement("canvas");
+  fallback.width=400;
+  fallback.height=300;
+
+  const ctx=fallback.getContext("2d");
+  ctx.fillStyle="#e8f0fe";
+  ctx.fillRect(0,0,400,300);
+  ctx.fillStyle="#5264d2";
+  ctx.font="bold 120px Segoe UI";
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+  ctx.fillText(word.charAt(0).toUpperCase(),200,140);
+  ctx.font="bold 24px Segoe UI";
+  ctx.fillStyle="#4a5568";
+  ctx.fillText(word.toUpperCase(),200,235);
+
+  displayImage(fallback.toDataURL());
+}
+
+nextImageButton.addEventListener("click",()=>{
+  if(rankedPhotos.length>1){
+    currentIndex=(currentIndex+1)%rankedPhotos.length;
+    displayImage(rankedPhotos[currentIndex].webformatURL);
+  }
+});
+
+/* CAMERA START */
+
+startButton.addEventListener("click",async()=>{
+  unlockAudio();
+
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{
+        facingMode:{ideal:"environment"},
+        width:{ideal:1280},
+        height:{ideal:720}
+      },
+      audio:false
+    });
+
+    video.srcObject=stream;
+    await video.play();
+
+    video.style.display="block";
+    scanGuide.style.display="block";
+    canvas.style.display="none";
+
+    resultBox.style.display="none";
+    learningArea.style.display="none";
+    startButton.style.display="none";
+    controls.style.display="block";
+
+    currentZoom=1;
+    video.style.transform="scale(1)";
+
+    message.textContent="Put one English word inside the green box and capture!";
+    loadOcrEngine().catch(error=>console.error(error));
+
+  }catch(error){
+    message.textContent="Unable to access camera. Please allow camera permission.";
+    console.error(error);
+  }
+});
+
+/* CAPTURE AND AUTOMATIC LEARNING */
+
+captureButton.addEventListener("click",async()=>{
+  if(isReading) return;
+
+  isReading=true;
+  captureButton.disabled=true;
+  unlockAudio();
+
+  try{
+    captureGuideArea();
+
+    video.style.display="none";
+    scanGuide.style.display="none";
+    canvas.style.display="block";
+
+    resultBox.style.display="none";
+    learningArea.style.display="none";
+    message.textContent="AiCR is carefully reading your word...";
+
+    const TesseractLib=await loadOcrEngine();
+    const variants=createOCRVariants(canvas);
+    const readings=await runFiveOCRReads(TesseractLib,variants);
+    const detected=await selectBestOCRWord(readings);
+
+    if(detected){
+      currentWord=detected;
+      detectedWordEl.textContent=detected;
+      resultBox.style.display="block";
+      learningArea.style.display="block";
+
+      setupSpellingPractice(currentWord);
+      speakWord(currentWord);
+
+      message.textContent="Great! AiCR found your word. Let's learn it!";
+      isLoadingLearning=true;
+
+      await fetchBestChildPicture(currentWord);
+      isLoadingLearning=false;
+
+    }else{
+      canvas.style.display="none";
+      video.style.display="block";
+      scanGuide.style.display="block";
+      resultBox.style.display="none";
+
+      message.textContent=
+        "AiCR couldn't read the word clearly. Try again with better lighting and make sure the whole word is inside the green box.";
+    }
+
+  }catch(error){
+    console.error("AiCR OCR Error:",error);
+
+    canvas.style.display="none";
+    video.style.display="block";
+    scanGuide.style.display="block";
+    resultBox.style.display="none";
+
+    if(error.message&&error.message.includes("Failed to fetch")){
+      message.textContent="Please check your internet connection and try again.";
+    }else{
+      message.textContent="Reading error. Please try again.";
+    }
+
+  }finally{
+    isReading=false;
+    captureButton.disabled=false;
+  }
+});
+
+/* LISTEN AGAIN */
+
+$("speakButton").addEventListener("click",()=>{
+  if(currentWord) speakWord(currentWord);
+});
+
+/* ZOOM */
+
+$("zoomIn").addEventListener("click",()=>{
+  if(currentZoom<2.5){
+    currentZoom=Math.min(2.5,currentZoom+0.25);
+    video.style.transform="scale("+currentZoom+")";
+  }
+});
+
+$("zoomOut").addEventListener("click",()=>{
+  if(currentZoom>1){
+    currentZoom=Math.max(1,currentZoom-0.25);
+    video.style.transform="scale("+currentZoom+")";
+  }
+});
+
+/* RETAKE */
+
+$("retakeButton").addEventListener("click",()=>{
+  currentWord="";
+  resultBox.style.display="none";
+  learningArea.style.display="none";
+  canvas.style.display="none";
+  video.style.display="block";
+  scanGuide.style.display="block";
+  message.textContent="Put one English word inside the green box and capture!";
+});
+
+/* CLOSE CAMERA */
+
+$("closeButton").addEventListener("click",()=>{
+  if(stream){
+    stream.getTracks().forEach(track=>track.stop());
+    stream=null;
+  }
+
+  video.srcObject=null;
+  video.style.display="none";
+  scanGuide.style.display="none";
+  canvas.style.display="none";
+  controls.style.display="none";
+  resultBox.style.display="none";
+  learningArea.style.display="none";
+  startButton.style.display="inline-block";
+
+  currentWord="";
+  currentZoom=1;
+
+  if("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+  message.textContent="Camera closed.";
+});
+
+
+/* =====================================
+   ALPHABET LEARNING
+===================================== */
+
+const alphabetLetters="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+let alphabetIndex=0;
+let currentStroke=0;
+let drawing=false;
+let lastPoint=null;
+let completedStrokes=[];
+let activeStrokePoints=[];
+
+const letterCanvas=$("letterCanvas");
+const letterCtx=letterCanvas.getContext("2d");
+
+const letterStrokes={
+A:[
+[[300,65],[220,315]],
+[[300,65],[380,315]],
+[[250,220],[350,220]]
+],
+B:[
+[[220,65],[220,315]],
+[[220,65],[330,65],[365,100],[365,165],[330,190],[220,190]],
+[[220,190],[330,190],[365,225],[365,275],[330,315],[220,315]]
+],
+C:[
+[[370,100],[335,70],[270,65],[220,105],[200,190],[220,275],[270,315],[335,305],[370,280]]
+],
+D:[
+[[220,65],[220,315]],
+[[220,65],[315,65],[370,115],[390,190],[370,265],[315,315],[220,315]]
+],
+E:[
+[[350,65],[220,65],[220,315],[350,315]],
+[[220,190],[325,190]]
+],
+F:[
+[[220,315],[220,65],[355,65]],
+[[220,185],[325,185]]
+],
+G:[
+[[365,105],[325,65],[260,65],[210,110],[195,190],[215,270],[270,315],[335,305],[370,265],[370,205],[300,205]]
+],
+H:[
+[[220,65],[220,315]],
+[[380,65],[380,315]],
+[[220,190],[380,190]]
+],
+I:[
+[[220,65],[380,65]],
+[[300,65],[300,315]],
+[[220,315],[380,315]]
+],
+J:[
+[[365,65],[365,250],[335,300],[275,315],[225,285]]
+],
+K:[
+[[220,65],[220,315]],
+[[370,65],[220,190],[375,315]]
+],
+L:[
+[[225,65],[225,315],[365,315]]
+],
+M:[
+[[190,315],[190,65],[300,205],[410,65],[410,315]]
+],
+N:[
+[[205,315],[205,65],[395,315],[395,65]]
+],
+O:[
+[[300,65],[365,85],[390,145],[390,235],[365,295],[300,315],[235,295],[210,235],[210,145],[235,85],[300,65]]
+],
+P:[
+[[220,315],[220,65],[320,65],[370,100],[370,155],[320,190],[220,190]]
+],
+Q:[
+[[300,65],[365,85],[390,145],[390,235],[365,295],[300,315],[235,295],[210,235],[210,145],[235,85],[300,65]],
+[[325,265],[390,330]]
+],
+R:[
+[[220,315],[220,65],[320,65],[370,100],[370,155],[320,190],[220,190]],
+[[300,190],[380,315]]
+],
+S:[
+[[365,95],[325,65],[255,65],[215,105],[230,160],[300,190],[355,225],[365,270],[325,315],[255,315],[215,285]]
+],
+T:[
+[[190,65],[410,65]],
+[[300,65],[300,315]]
+],
+U:[
+[[215,65],[215,235],[240,290],[300,315],[360,290],[385,235],[385,65]]
+],
+V:[
+[[200,65],[300,315],[400,65]]
+],
+W:[
+[[180,65],[220,315],[300,190],[380,315],[420,65]]
+],
+X:[
+[[210,65],[390,315]],
+[[390,65],[210,315]]
+],
+Y:[
+[[200,65],[300,190],[400,65]],
+[[300,190],[300,315]]
+],
+Z:[
+[[210,65],[390,65],[210,315],[390,315]]
+]
+};
+
+/* OPEN AND CLOSE ALPHABET */
+
+$("openAlphabet").addEventListener("click",()=>{
+  $("alphabetPage").style.display="block";
+  $("alphabetPage").scrollIntoView({behavior:"smooth"});
+  updateAlphabet();
+});
+
+$("backToAiCR").addEventListener("click",()=>{
+  $("alphabetPage").style.display="none";
+});
+
+/* DRAW LIGHT LETTER GUIDE */
+
+function drawGuideLine(points){
+  if(!points||points.length<2) return;
+
+  letterCtx.beginPath();
+  letterCtx.moveTo(points[0][0],points[0][1]);
+
+  for(let i=1;i<points.length;i++){
+    letterCtx.lineTo(points[i][0],points[i][1]);
+  }
+
+  letterCtx.strokeStyle="#d5dbea";
+  letterCtx.lineWidth=5;
+  letterCtx.lineCap="round";
+  letterCtx.lineJoin="round";
+  letterCtx.setLineDash([3,9]);
+  letterCtx.stroke();
+  letterCtx.setLineDash([]);
+}
+
+/* DRAW SHORT DIRECTION ARROW */
+
+function drawArrow(points,number){
+  if(!points||points.length<2) return;
+
+  const start=points[0];
+  const next=points[1];
+  const dx=next[0]-start[0];
+  const dy=next[1]-start[1];
+  const distance=Math.sqrt(dx*dx+dy*dy);
+
+  if(!distance) return;
+
+  const length=Math.min(25,distance*0.2);
+  const ux=dx/distance;
+  const uy=dy/distance;
+  const endX=start[0]+ux*length;
+  const endY=start[1]+uy*length;
+  const angle=Math.atan2(dy,dx);
+
+  letterCtx.save();
+
+  letterCtx.strokeStyle="#f5a34b";
+  letterCtx.fillStyle="#f5a34b";
+  letterCtx.lineWidth=2;
+  letterCtx.lineCap="round";
+
+  letterCtx.beginPath();
+  letterCtx.moveTo(start[0],start[1]);
+  letterCtx.lineTo(endX,endY);
+  letterCtx.stroke();
+
+  const head=6;
+
+  letterCtx.beginPath();
+  letterCtx.moveTo(endX,endY);
+  letterCtx.lineTo(
+    endX-head*Math.cos(angle-Math.PI/6),
+    endY-head*Math.sin(angle-Math.PI/6)
+  );
+  letterCtx.lineTo(
+    endX-head*Math.cos(angle+Math.PI/6),
+    endY-head*Math.sin(angle+Math.PI/6)
+  );
+  letterCtx.closePath();
+  letterCtx.fill();
+
+  letterCtx.beginPath();
+  letterCtx.arc(start[0],start[1],9,0,Math.PI*2);
+  letterCtx.fillStyle="#fff1dc";
+  letterCtx.fill();
+
+  letterCtx.strokeStyle="#f5a34b";
+  letterCtx.lineWidth=2;
+  letterCtx.stroke();
+
+  letterCtx.fillStyle="#9b5b20";
+  letterCtx.font="bold 11px Arial";
+  letterCtx.textAlign="center";
+  letterCtx.textBaseline="middle";
+  letterCtx.fillText(number,start[0],start[1]);
+
+  letterCtx.restore();
+}
+
+/* DRAW COMPLETED STROKES */
+
+function drawCompletedLines(){
+  completedStrokes.forEach(stroke=>{
+    if(!stroke||stroke.length<2) return;
+
+    letterCtx.beginPath();
+    letterCtx.moveTo(stroke[0].x,stroke[0].y);
+
+    for(let i=1;i<stroke.length;i++){
+      letterCtx.lineTo(stroke[i].x,stroke[i].y);
+    }
+
+    letterCtx.strokeStyle="#6879e8";
+    letterCtx.lineWidth=8;
+    letterCtx.lineCap="round";
+    letterCtx.lineJoin="round";
+    letterCtx.stroke();
+  });
+}
+
+/* DRAW CURRENT CHILD STROKE */
+
+function drawActiveStroke(){
+  if(activeStrokePoints.length<2) return;
+
+  letterCtx.beginPath();
+  letterCtx.moveTo(activeStrokePoints[0].x,activeStrokePoints[0].y);
+
+  for(let i=1;i<activeStrokePoints.length;i++){
+    letterCtx.lineTo(activeStrokePoints[i].x,activeStrokePoints[i].y);
+  }
+
+  letterCtx.strokeStyle="#6879e8";
+  letterCtx.lineWidth=8;
+  letterCtx.lineCap="round";
+  letterCtx.lineJoin="round";
+  letterCtx.stroke();
+}
+
+/* REDRAW EVERYTHING */
+
+function drawLetterGuide(){
+  letterCtx.clearRect(0,0,600,420);
+
+  const strokes=letterStrokes[alphabetLetters[alphabetIndex]];
+
+  strokes.forEach(points=>drawGuideLine(points));
+
+  // Keep all previous child drawings visible
+  drawCompletedLines();
+
+  // Draw the current unfinished line
+  drawActiveStroke();
+
+  // Show only the next line's arrow
+  if(currentStroke<strokes.length){
+    drawArrow(strokes[currentStroke],currentStroke+1);
+  }
+}
+
+/* UPDATE LETTER */
+
+function updateAlphabet(){
+  const letter=alphabetLetters[alphabetIndex];
+
+  $("currentLetter").textContent=letter;
+
+  currentStroke=0;
+  completedStrokes=[];
+  activeStrokePoints=[];
+  drawing=false;
+  lastPoint=null;
+
+  $("traceStatus").textContent="Trace line 1!";
+
+  drawLetterGuide();
+  speakWord(letter.toLowerCase());
+
+  document.querySelectorAll("#alphabetGrid button").forEach((btn,index)=>{
+    btn.classList.toggle("selected",index===alphabetIndex);
+  });
+}
+
+/* BUILD LETTER GRID */
+
+alphabetLetters.forEach((letter,index)=>{
+  const button=document.createElement("button");
+  button.type="button";
+  button.textContent=letter;
+
+  button.addEventListener("click",()=>{
+    alphabetIndex=index;
+    updateAlphabet();
+  });
+
+  $("alphabetGrid").appendChild(button);
+});
+
+/* GET CANVAS POSITION */
+
+function getCanvasPoint(event){
+  const rect=letterCanvas.getBoundingClientRect();
+
+  return {
+    x:(event.clientX-rect.left)*(600/rect.width),
+    y:(event.clientY-rect.top)*(420/rect.height)
+  };
+}
+
+/* DISTANCE FROM A LINE SEGMENT */
+
+function distanceFromSegment(point,a,b){
+  const dx=b[0]-a[0];
+  const dy=b[1]-a[1];
+  const length=dx*dx+dy*dy;
+
+  if(!length){
+    return Math.hypot(point.x-a[0],point.y-a[1]);
+  }
+
+  let t=((point.x-a[0])*dx+(point.y-a[1])*dy)/length;
+  t=Math.max(0,Math.min(1,t));
+
+  const x=a[0]+t*dx;
+  const y=a[1]+t*dy;
+
+  return Math.hypot(point.x-x,point.y-y);
+}
+
+/* CHECK IF TOUCH IS NEAR CURRENT GUIDE */
+
+function isNearGuide(point){
+  const strokes=letterStrokes[alphabetLetters[alphabetIndex]];
+  const points=strokes[currentStroke];
+
+  if(!points) return false;
+
+  for(let i=0;i<points.length-1;i++){
+    if(distanceFromSegment(point,points[i],points[i+1])<38){
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/* START DRAWING */
+
+letterCanvas.addEventListener("pointerdown",event=>{
+  if(currentStroke>=letterStrokes[alphabetLetters[alphabetIndex]].length){
+    return;
+  }
+
+  const point=getCanvasPoint(event);
+  if(!isNearGuide(point)) return;
+
+  drawing=true;
+  lastPoint=point;
+  activeStrokePoints=[point];
+
+  letterCanvas.setPointerCapture(event.pointerId);
+});
+
+/* DRAW WHILE MOVING */
+
+letterCanvas.addEventListener("pointermove",event=>{
+  if(!drawing||!lastPoint) return;
+
+  const point=getCanvasPoint(event);
+  activeStrokePoints.push(point);
+
+  letterCtx.beginPath();
+  letterCtx.moveTo(lastPoint.x,lastPoint.y);
+  letterCtx.lineTo(point.x,point.y);
+
+  letterCtx.strokeStyle="#6879e8";
+  letterCtx.lineWidth=8;
+  letterCtx.lineCap="round";
+  letterCtx.lineJoin="round";
+  letterCtx.stroke();
+
+  lastPoint=point;
+});
+
+/* FINISH CURRENT LINE */
+
+function finishCurrentStroke(){
+  if(!drawing) return;
+
+  drawing=false;
+  lastPoint=null;
+
+  const strokes=letterStrokes[alphabetLetters[alphabetIndex]];
+
+  // Save the complete drawing as permanent points
+  if(activeStrokePoints.length>1){
+    completedStrokes.push(
+      activeStrokePoints.map(point=>({
+        x:point.x,
+        y:point.y
+      }))
+    );
+  }
+
+  // Clear only the temporary active stroke
+  activeStrokePoints=[];
+
+  currentStroke++;
+
+  // Redraw the canvas without deleting previous strokes
+  drawLetterGuide();
+
+  if(currentStroke>=strokes.length){
+    $("traceStatus").textContent="🎉 Excellent! You completed the letter!";
+  }else{
+    $("traceStatus").textContent=
+      "Great! Now follow line "+(currentStroke+1)+"!";
+  }
+}
+
+letterCanvas.addEventListener("pointerup",finishCurrentStroke);
+letterCanvas.addEventListener("pointercancel",finishCurrentStroke);
+
+/* CLEAR CURRENT LETTER */
+
+$("clearLetter").addEventListener("click",()=>{
+  currentStroke=0;
+  completedStrokes=[];
+  activeStrokePoints=[];
+  drawing=false;
+  lastPoint=null;
+
+  $("traceStatus").textContent="Start again from line 1!";
+  drawLetterGuide();
+});
+
+/* REPEAT LETTER SOUND */
+
+$("repeatLetter").addEventListener("click",()=>{
+  speakWord(alphabetLetters[alphabetIndex].toLowerCase());
+});
+
+/* NEXT LETTER */
+
+$("nextLetter").addEventListener("click",()=>{
+  if(alphabetIndex<25){
+    alphabetIndex++;
+    updateAlphabet();
+  }
+});
+
+/* PREVIOUS LETTER */
+
+$("previousLetter").addEventListener("click",()=>{
+  if(alphabetIndex>0){
+    alphabetIndex--;
+    updateAlphabet();
+  }
+});
+
+</script>
+</body>
+</html>
